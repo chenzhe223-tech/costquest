@@ -14,6 +14,9 @@ function run(source,check){
  check(f.validExamRecord(old,mapping),'old snapshot survives expansion');
  check(!f.validExamRecord({...old,questions:[0,0]},mapping),'duplicate question rejected');
  check(!f.validExamRecord({...old,wrong:[3]},mapping),'wrong outside snapshot rejected');
+ check(!f.validExamRecord({...old,questions:[0,3],wrong:[3]},mapping),'foreign chapter question rejected');
+ check(!f.validExamRecord({...old,node:'unknown'},mapping),'unknown chapter rejected');
+ check(!f.validExamRecord({...old,node:'toString'},mapping),'inherited chapter rejected');
  check(!f.validExamRecord({...old,points:3},mapping),'invalid score rejected');
  check(!f.validExamRecord({...old,at:'bad'},mapping),'invalid timestamp rejected');
  check(f.assess('foundation',[0,1],[pass],[0,1]).attempts===1,'historical attempt counted');
