@@ -23,6 +23,9 @@ function run(source,check){
  check(f.assess('foundation',[0,1],[pass],[0,1]).best===null,'old score not current best');
  check(!f.assess('foundation',[0,1],[pass],[0,1]).passed,'old pass not current pass');
  check(f.assess('foundation',[0,1],[full],[0,1]).passed,'current full pass');
+ check(f.assess('foundation',[0,1],[null,full],[0,1]).attempts===1,'null history ignored');
+ check(!f.assess('unknown',[0],[],[0]).passed,'empty exam bank cannot pass');
+ check(!f.assess('foundation',[],[full],[]).passed,'empty practice bank cannot pass');
  check(!f.assess('foundation',[0,1],[full],[0]).passed,'practice prerequisite');
  check(JSON.stringify(f.unresolvedWrong([old,partial]))==='[1]','untested wrong retained');
  check(f.unresolvedWrong([old,full]).length===0,'correct retest clears wrong');
