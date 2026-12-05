@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 function run(source,check){
- const names=['validExamRecord','assess','unresolvedWrong'];
+ const names=['validExamRecord','assess','unresolvedWrong','migrateExamRecord'];
  const lines=names.map(n=>source.split('\n').find(l=>l.trim().startsWith('function '+n+'(')));
  if(lines.some(l=>!l))throw Error('Exam functions not found');
- const load=new Function('examBank','examMapping',lines.join('\n')+';return {validExamRecord,assess,unresolvedWrong}');
+ const load=new Function('examIds','examMapping','legacyIds','legacyMapping',lines.join('\n')+';return {validExamRecord,assess,unresolvedWrong,migrateExamRecord}');
  const mapping={foundation:[0,1,2],'stage-0':[3]};
- const f=load([0,1,2,3],mapping);
- const old={node:'foundation',questions:[0,1],points:1,total:2,wrong:[1],at:'2026-12-03T00:00:00Z'};
+ const f=load(['a','b','new','d'],mapping,['a','b','d'],{foundation:[0,1],'stage-0':[2]});
+ const old={node:'foundation',questions:['a','b'],points:1,total:2,wrong:['b'],at:'2026-12-03T00:00:00Z'};
  const pass={...old,points:2,wrong:[]};
- const full={...old,questions:[0,1,2],points:3,total:3,wrong:[]};
- const partial={...old,questions:[0,2],points:2,total:2,wrong:[]};
+ const full={...old,questions:['a','b','new'],points:3,total:3,wrong:[]};
+ const partial={...old,questions:['a','new'],points:2,total:2,wrong:[]};
  check(f.validExamRecord(old,mapping),'old snapshot survives expansion');
- check(!f.validExamRecord({...old,questions:[0,0]},mapping),'duplicate question rejected');
- check(!f.validExamRecord({...old,wrong:[3]},mapping),'wrong outside snapshot rejected');
- check(!f.validExamRecord({...old,questions:[0,3],wrong:[3]},mapping),'foreign chapter question rejected');
+ check(!f.validExamRecord({...old,questions:['a','a']},mapping),'duplicate question rejected');
+ check(!f.validExamRecord({...old,wrong:['d']},mapping),'wrong outside snapshot rejected');
+ check(!f.validExamRecord({...old,questions:['a','d'],wrong:['d']},mapping),'foreign chapter question rejected');
  check(!f.validExamRecord({...old,node:'unknown'},mapping),'unknown chapter rejected');
  check(!f.validExamRecord({...old,node:'toString'},mapping),'inherited chapter rejected');
  check(!f.validExamRecord({...old,points:3},mapping),'invalid score rejected');
@@ -27,8 +27,11 @@ function run(source,check){
  check(!f.assess('unknown',[0],[],[0]).passed,'empty exam bank cannot pass');
  check(!f.assess('foundation',[],[full],[]).passed,'empty practice bank cannot pass');
  check(!f.assess('foundation',[0,1],[full],[0]).passed,'practice prerequisite');
- check(JSON.stringify(f.unresolvedWrong([old,partial]))==='[1]','untested wrong retained');
+ check(JSON.stringify(f.unresolvedWrong([old,partial]))==='["b"]','untested wrong retained');
  check(f.unresolvedWrong([old,full]).length===0,'correct retest clears wrong');
+ check(f.validExamRecord(full,mapping),'new ID accepted');
+ check(JSON.stringify(f.migrateExamRecord({...old,questions:[0,1],wrong:[1]}).wrong)==='["b"]','legacy migration');
+ check(JSON.stringify(f.unresolvedWrong([{...old,points:0,wrong:['b','a']}]))==='["a","b"]','stable string sorting');
 }
 let count=0;
 run(readFileSync(new URL('../index.html',import.meta.url),'utf8'),(ok,msg)=>{assert.ok(ok,msg);count++});
